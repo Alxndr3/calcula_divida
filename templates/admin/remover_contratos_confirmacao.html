@@ -1,0 +1,35 @@
+{% extends "admin/base_site.html" %}
+{% load admin_urls %}
+
+{% block content %}
+<div class="module">
+    <h1>{{ title }}</h1>
+
+    <div class="warning">
+        <p>⚠️ <strong>Atenção:</strong> Esta ação não pode ser desfeita!</p>
+        <p>Você está prestes a remover permanentemente <strong>{{ count }}</strong> contrato(s):</p>
+        <p><strong>{{ contratos }}</strong></p>
+    </div>
+
+    <p>Esta ação irá remover todos os dados associados a estes contratos, incluindo:</p>
+    <ul>
+        <li>Configurações de financiamento</li>
+        <li>Histórico de amortizações extras</li>
+        <li>Status de pagamentos das parcelas</li>
+        <li>Datas de criação e atualização</li>
+    </ul>
+
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="{{ action_name }}">
+        {% for obj in queryset %}
+        <input type="hidden" name="_selected_action" value="{{ obj.pk }}">
+        {% endfor %}
+
+        <div style="margin-top: 20px;">
+            <input type="submit" name="confirm" value="🗑️ Sim, remover contratos" class="button" style="background: #dc3545; color: white;">
+            <a href="{% url 'admin:core_calculofinanciamento_changelist' %}" class="button">❌ Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

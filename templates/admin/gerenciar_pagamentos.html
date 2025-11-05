@@ -1,0 +1,138 @@
+{% extends "admin/base_site.html" %}
+{% load admin_urls %}
+
+{% block content %}
+<div class="module">
+    <h1>{{ title }}</h1>
+
+    <div class="description">
+        <p><strong>Contrato:</strong> {{ contrato.numero_contrato }}</p>
+        <p><strong>Valor Financiado:</strong> R$ {{ contrato.valor_financiado }}</p>
+        <p><strong>Taxa de Juros:</strong> {{ contrato.taxa_juros }}% ao mês</p>
+        <p><strong>Prazo:</strong> {{ contrato.prazo }} meses</p>
+        <p><strong>Primeiro Vencimento:</strong> {{ contrato.data_primeiro_vencimento|date:"d/m/Y" }}</p>
+    </div>
+
+    <form method="post" action="{% url 'admin:core_calculofinanciamento_change' contrato.pk %}">
+        {% csrf_token %}
+
+        <div class="submit-row">
+            <input type="submit" value="💾 Salvar Alterações" class="default">
+            <a href="{% url 'admin:core_calculofinanciamento_changelist' %}" class="button">⬅️ Voltar para Lista</a>
+        </div>
+
+        <div style="overflow-x: auto; margin-top: 20px;">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Nº</th>
+                        <th>Data Venc.</th>
+                        <th>Saldo Inicial</th>
+                        <th>Juros</th>
+                        <th>Amortização</th>
+                        <th>Parcela Normal</th>
+                        <th>Amort. Extra</th>
+                        <th>Parcela Paga</th>
+                        <th>Saldo Final</th>
+                        <th>Pago</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for parcela in tabela %}
+                    <tr>
+                        <td>{{ parcela.numero }}</td>
+                        <td>{{ parcela.data_vencimento }}</td>
+                        <td>R$ {{ parcela.saldo_inicial|floatformat:2 }}</td>
+                        <td>R$ {{ parcela.juros|floatformat:2 }}</td>
+                        <td>R$ {{ parcela.amortizacao|floatformat:2 }}</td>
+                        <td>R$ {{ parcela.parcela_normal|floatformat:2 }}</td>
+                        <td>R$ {{ parcela.amortizacao_extra|floatformat:2 }}</td>
+                        <td>R$ {{ parcela.parcela_paga|floatformat:2 }}</td>
+                        <td>R$ {{ parcela.saldo_final|floatformat:2 }}</td>
+                        <td>
+                            <input type="checkbox"
+                                   name="parcela_{{ parcela.numero }}"
+                                   {% if contrato.parcelas_pagas|get_item:forloop.counter|stringformat:"s" %}checked{% endif %}
+                                   onchange="updateParcelasPagas()">
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="submit-row" style="margin-top: 20px;">
+            <input type="submit" value="💾 Salvar Alterações" class="default">
+            <a href="{% url 'admin:core_calculofinanciamento_changelist' %}" class="button">⬅️ Voltar para Lista</a>
+        </div>
+
+        <!-- Campo oculto para armazenar as parcelas pagas -->
+        <input type="hidden" name="parcelas_pagas_lista" id="parcelas_pagas_lista" value="">
+    </form>
+</div>
+
+<script>
+function updateParcelasPagas() {
+    const checkboxes = document.querySelectorAll('input[type="checkbox"][name^="parcela_"]');
+    const pagas = [];
+
+    checkboxes.forEach(checkbox => {
+        if (checkbox.checked) {
+            const numero = checkbox.name.replace('parcela_', '');
+            pagas.push(numero);
+        }
+    });
+
+    document.getElementById('parcelas_pagas_lista').value = pagas.join(', ');
+}
+</script>
+
+<style>
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table th, .table td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+}
+
+.table th {
+    background-color: #f8f8f8;
+    font-weight: bold;
+}
+
+.table-striped tbody tr:nth-child(odd) {
+    background-color: #f9f9f9;
+}
+
+.submit-row {
+    text-align: right;
+    padding: 10px 0;
+}
+
+.button {
+    display: inline-block;
+    padding: 8px 16px;
+    margin-left: 10px;
+    text-decoration: none;
+    background: #79aec8;
+    color: white;
+    border-radius: 4px;
+}
+
+.button:hover {
+    background: #609ab6;
+}
+
+.default {
+    background: #417690 !important;
+}
+
+.default:hover {
+    background: #205067 !important;
+}
+</style>
+{% endblock %}

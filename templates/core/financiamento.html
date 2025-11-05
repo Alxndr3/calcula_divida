@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financiamento Price com Amortizações Extras</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .loading {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        
+        .highlight-extra {
+            background-color: #f0fdf4;
+        }
+        
+        .btn-primary {
+            background-color: #4f46e5;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .btn-primary:hover {
+            background-color: #4338ca;
+        }
+        
+        .btn-success {
+            background-color: #16a34a;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .btn-success:hover {
+            background-color: #15803d;
+        }
+        
+        .input-field {
+            width: 100%;
+            padding: 0.5rem 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        
+        .input-field:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+        
+        .input-extra {
+            width: 6rem;
+            padding: 0.25rem 0.5rem;
+            text-align: right;
+            border: 1px solid #d1d5db;
+            border-radius: 0.25rem;
+            outline: none;
+        }
+        
+        .input-extra:focus {
+            border-color: #16a34a;
+            box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.1);
+        }
+
+        .checkbox-bloqueado {
+            accent-color: #dc2626;
+            cursor: not-allowed;
+        }
+
+        .checkbox-bloqueado + span {
+            display: inline;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-6">
+    <div class="max-w-7xl mx-auto">
+        <!-- Cabeçalho -->
+        <div class="bg-white rounded-lg shadow-xl p-6 mb-6">
+            <h1 class="text-3xl font-bold text-indigo-900 mb-6">Financiamento Price com Amortizações Extras</h1>
+
+            <!-- Controle de Contratos -->
+            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6">
+                <h2 class="text-lg font-semibold text-gray-800 mb-4">Gerenciamento de Contratos</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Número do Contrato
+                        </label>
+                        <input
+                            type="text"
+                            id="numeroContrato"
+                            placeholder="Ex: CONT-001"
+                            class="input-field"
+                        />
+                    </div>
+                    <div class="flex items-end gap-2">
+                        <button id="salvarContratoBtn" class="btn-primary flex-1">
+                            💾 Salvar Contrato
+                        </button>
+                        <button id="carregarContratoBtn" class="btn-success flex-1">
+                            📂 Carregar
+                        </button>
+                    </div>
+                    <div class="flex items-end">
+                        <button id="listarContratosBtn" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors">
+                            📋 Listar Contratos
+                        </button>
+                    </div>
+                </div>
+                <div id="contratoStatus" class="text-sm text-gray-600 hidden"></div>
+            </div>
+
+            <!-- Formulário de entrada -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Valor Financiado (R$)
+                    </label>
+                    <input
+                        type="number"
+                        id="valorFinanciado"
+                        value="100000"
+                        class="input-field"
+                    />
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Taxa de Juros Mensal (%)
+                    </label>
+                    <input
+                        type="number"
+                        step="0.01"
+                        id="taxaJuros"
+                        value="0.8"
+                        class="input-field"
+                    />
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Prazo (meses)
+                    </label>
+                    <input
+                        type="number"
+                        id="prazo"
+                        value="120"
+                        class="input-field"
+                    />
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Primeiro Vencimento
+                    </label>
+                    <input
+                        type="date"
+                        id="dataPrimeiroVencimento"
+                        class="input-field"
+                    />
+                </div>
+            </div>
+
+            <!-- Botão calcular -->
+            <div class="mb-6">
+                <button id="calcularBtn" class="btn-primary">
+                    Calcular Financiamento
+                </button>
+            </div>
+
+            <!-- Resumo dos resultados -->
+            <div id="resumo" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 bg-indigo-50 p-4 rounded-lg hidden">
+                <div>
+                    <p class="text-sm text-gray-600">Parcela Normal (Price)</p>
+                    <p id="parcelaNormal" class="text-xl font-bold text-indigo-900">
+                        R$ 0,00
+                    </p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-600">Total de Juros</p>
+                    <p id="totalJuros" class="text-xl font-bold text-red-600">
+                        R$ 0,00
+                    </p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-600">Total Pago (Parcelas)</p>
+                    <p id="totalPago" class="text-xl font-bold text-gray-900">
+                        R$ 0,00
+                    </p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-600">Total Efetivamente Pago</p>
+                    <p id="totalEfetivamentePago" class="text-xl font-bold text-green-600">
+                        R$ 0,00
+                    </p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-600">Parcelas Restantes</p>
+                    <p id="parcelasRestantes" class="text-xl font-bold text-indigo-900">
+                        0
+                    </p>
+                </div>
+            </div>
+
+            <button id="exportarBtn" class="btn-success mt-4 hidden">
+                📥 Exportar para CSV
+            </button>
+        </div>
+
+        <!-- Tabela de resultados -->
+        <div id="tabelaContainer" class="bg-white rounded-lg shadow-xl overflow-hidden hidden">
+            <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
+                <table class="w-full">
+                    <thead class="bg-indigo-900 text-white sticky top-0">
+                        <tr>
+                            <th class="px-4 py-3 text-left">Parcela</th>
+                            <th class="px-4 py-3 text-center">Data Vencimento</th>
+                            <th class="px-4 py-3 text-center">Pago</th>
+                            <th class="px-4 py-3 text-right">Saldo Inicial</th>
+                            <th class="px-4 py-3 text-right">Juros</th>
+                            <th class="px-4 py-3 text-right">Amortização</th>
+                            <th class="px-4 py-3 text-right">Parcela Normal</th>
+                            <th class="px-4 py-3 text-right">Amortização Extra</th>
+                            <th class="px-4 py-3 text-right">Parcela Paga</th>
+                            <th class="px-4 py-3 text-right">Saldo Final</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaBody">
+                        <!-- Linhas da tabela serão inseridas aqui via JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Instruções -->
+        <div class="mt-6 bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
+            <p class="text-sm text-gray-700 mb-2">
+                <strong>Como usar:</strong> Digite valores extras na coluna "Amortização Extra" para simular pagamentos maiores.
+                A tabela recalcula automaticamente, reduzindo o prazo e os juros totais. Parcelas com amortizações extras ficam destacadas em verde.
+            </p>
+            <p class="text-sm text-red-600 font-medium">
+                <strong>🔒 Trava de Segurança:</strong> Uma vez marcado como pago (checkbox), uma parcela não pode ser desmarcada pela interface web.
+                Para alterar o status posteriormente, acesse a interface de Administração. Use com responsabilidade!
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let tabelaAtual = [];
+        let amortizacoesExtras = {};
+        let parcelasPagas = {}; // Controla quais parcelas foram efetivamente pagas
+
+        // Função para formatar números em moeda brasileira
+        function formatarMoeda(valor) {
+            return new Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            }).format(valor);
+        }
+
+        // Função para debounce
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Função para calcular financiamento
+        async function calcularFinanciamento() {
+            const valorFinanciado = parseFloat(document.getElementById('valorFinanciado').value) || 0;
+            const taxaJuros = parseFloat(document.getElementById('taxaJuros').value) || 0;
+            const prazo = parseInt(document.getElementById('prazo').value) || 0;
+            const dataPrimeiroVencimento = document.getElementById('dataPrimeiroVencimento').value || '';
+
+            if (valorFinanciado <= 0 || taxaJuros < 0 || prazo <= 0) {
+                alert('Por favor, preencha todos os campos com valores válidos.');
+                return;
+            }
+
+            const calcularBtn = document.getElementById('calcularBtn');
+            calcularBtn.disabled = true;
+            calcularBtn.textContent = 'Calculando...';
+
+            try {
+                const response = await fetch('/calcular/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        valor_financiado: valorFinanciado,
+                        taxa_juros: taxaJuros,
+                        prazo: prazo,
+                        data_primeiro_vencimento: dataPrimeiroVencimento,
+                        amortizacoes_extras: amortizacoesExtras,
+                        parcelas_pagas: parcelasPagas
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    tabelaAtual = data.tabela;
+                    atualizarInterface(data);
+                } else {
+                    alert('Erro no cálculo: ' + data.error);
+                }
+            } catch (error) {
+                alert('Erro na comunicação com o servidor: ' + error.message);
+            } finally {
+                calcularBtn.disabled = false;
+                calcularBtn.textContent = 'Calcular Financiamento';
+            }
+        }
+
+        // Função para atualizar a interface
+        function atualizarInterface(data) {
+            // Mostrar resumo
+            document.getElementById('resumo').classList.remove('hidden');
+            document.getElementById('parcelaNormal').textContent = formatarMoeda(data.parcela_normal);
+            document.getElementById('totalJuros').textContent = formatarMoeda(data.totais.total_juros);
+            document.getElementById('totalPago').textContent = formatarMoeda(data.totais.total_pago);
+            document.getElementById('totalEfetivamentePago').textContent = formatarMoeda(data.total_efetivamente_pago || 0);
+            document.getElementById('parcelasRestantes').textContent = data.totais.parcelas_restantes;
+
+            // Mostrar tabela
+            document.getElementById('tabelaContainer').classList.remove('hidden');
+            document.getElementById('exportarBtn').classList.remove('hidden');
+
+            // Preencher tabela
+            const tbody = document.getElementById('tabelaBody');
+            tbody.innerHTML = '';
+
+            data.tabela.forEach(parcela => {
+                const tr = document.createElement('tr');
+                tr.className = `border-b hover:bg-indigo-50 ${parcela.amortizacao_extra > 0 ? 'highlight-extra' : ''}`;
+                
+                tr.innerHTML = `
+                    <td class="px-4 py-3 font-semibold">${parcela.numero}</td>
+                    <td class="px-4 py-3 text-center font-medium text-gray-700">${parcela.data_vencimento}</td>
+                    <td class="px-4 py-3 text-center">
+                        <input
+                            type="checkbox"
+                            data-parcela="${parcela.numero}"
+                            class="checkbox-pago ${parcelasPagas[parcela.numero] ? 'checkbox-bloqueado' : ''}"
+                            onchange="atualizarStatusPago(this)"
+                            ${parcelasPagas[parcela.numero] ? 'checked' : ''}
+                        />
+                        ${parcelasPagas[parcela.numero] ? '<span class="text-red-500 text-xs ml-1">🔒</span>' : ''}
+                    </td>
+                    <td class="px-4 py-3 text-right">${formatarMoeda(parcela.saldo_inicial)}</td>
+                    <td class="px-4 py-3 text-right text-red-600">${formatarMoeda(parcela.juros)}</td>
+                    <td class="px-4 py-3 text-right text-blue-600">${formatarMoeda(parcela.amortizacao)}</td>
+                    <td class="px-4 py-3 text-right">${formatarMoeda(parcela.parcela_normal)}</td>
+                    <td class="px-4 py-3">
+                        <input
+                            type="number"
+                            step="0.01"
+                            placeholder="0.00"
+                            value="${amortizacoesExtras[parcela.numero] || ''}"
+                            data-parcela="${parcela.numero}"
+                            class="input-extra"
+                            onchange="atualizarAmortizacaoExtra(this)"
+                        />
+                    </td>
+                    <td class="px-4 py-3 text-right font-semibold text-indigo-900">
+                        ${formatarMoeda(parcela.parcela_paga)}
+                    </td>
+                    <td class="px-4 py-3 text-right font-semibold">
+                        ${formatarMoeda(parcela.saldo_final)}
+                    </td>
+                `;
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Função para atualizar amortização extra
+        const atualizarAmortizacaoExtra = debounce(function(input) {
+            const numeroParcela = input.dataset.parcela;
+            const valor = parseFloat(input.value) || 0;
+
+            if (valor > 0) {
+                amortizacoesExtras[numeroParcela] = valor;
+            } else {
+                delete amortizacoesExtras[numeroParcela];
+            }
+
+            // Recalcular automaticamente
+            calcularFinanciamento();
+        }, 1000);
+
+        // Função para atualizar status de parcela paga
+        function atualizarStatusPago(checkbox) {
+            const numeroParcela = checkbox.dataset.parcela;
+            const estavaMarcado = parcelasPagas[numeroParcela] || false;
+
+            // TRAVA DE SEGURANÇA: Uma vez marcado, não pode ser desmarcado
+            if (estavaMarcado && !checkbox.checked) {
+                // Impedir desmarcação
+                checkbox.checked = true; // Manter marcado
+                alert(`⚠️ TRAVA DE SEGURANÇA ATIVADA\n\nA parcela ${numeroParcela} já foi marcada como paga e não pode ser desmarcada.\n\nPara alterar o status de pagamento, acesse a interface de Administração.`);
+                return;
+            }
+
+            // Se está marcando (não estava marcado antes)
+            if (!estavaMarcado && checkbox.checked) {
+                // Confirmar marcação
+                const confirmar = confirm(`⚠️ CONFIRMAÇÃO DE PAGAMENTO\n\nDeseja marcar a parcela ${numeroParcela} como efetivamente PAGA?\n\nEsta ação não poderá ser desfeita pela interface web.\nPara alterar posteriormente, será necessário acessar a interface de Administração.`);
+                if (!confirmar) {
+                    checkbox.checked = false; // Cancelar marcação
+                    return;
+                }
+            }
+
+            // Atualizar estado
+            parcelasPagas[numeroParcela] = checkbox.checked;
+
+            // Atualizar aparência visual (trava de segurança)
+            if (checkbox.checked) {
+                checkbox.classList.add('checkbox-bloqueado');
+                // Adicionar ícone de cadeado se não existir
+                let icone = checkbox.nextElementSibling;
+                if (!icone || !icone.classList.contains('text-red-500')) {
+                    checkbox.insertAdjacentHTML('afterend', '<span class="text-red-500 text-xs ml-1">🔒</span>');
+                }
+            }
+
+            // Recalcular automaticamente quando o status de pagamento muda
+            calcularFinanciamento();
+        }
+
+
+
+        // Função para exportar CSV
+        async function exportarCSV() {
+            const valorFinanciado = parseFloat(document.getElementById('valorFinanciado').value) || 0;
+            const taxaJuros = parseFloat(document.getElementById('taxaJuros').value) || 0;
+            const prazo = parseInt(document.getElementById('prazo').value) || 0;
+            const dataPrimeiroVencimento = document.getElementById('dataPrimeiroVencimento').value || '';
+
+            try {
+                const response = await fetch('/exportar-csv/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        valor_financiado: valorFinanciado,
+                        taxa_juros: taxaJuros,
+                        prazo: prazo,
+                        data_primeiro_vencimento: dataPrimeiroVencimento,
+                        amortizacoes_extras: amortizacoesExtras,
+                        parcelas_pagas: parcelasPagas
+                    })
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'financiamento_price.csv';
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                } else {
+                    alert('Erro ao exportar CSV');
+                }
+            } catch (error) {
+                alert('Erro na exportação: ' + error.message);
+            }
+        }
+
+        // Função para salvar contrato
+        async function salvarContrato() {
+            const numeroContrato = document.getElementById('numeroContrato').value.trim();
+            if (!numeroContrato) {
+                alert('Por favor, digite o número do contrato');
+                return;
+            }
+
+            const valorFinanciado = parseFloat(document.getElementById('valorFinanciado').value) || 0;
+            const taxaJuros = parseFloat(document.getElementById('taxaJuros').value) || 0;
+            const prazo = parseInt(document.getElementById('prazo').value) || 0;
+            const dataPrimeiroVencimento = document.getElementById('dataPrimeiroVencimento').value || '';
+
+            const salvarBtn = document.getElementById('salvarContratoBtn');
+            salvarBtn.disabled = true;
+            salvarBtn.textContent = 'Salvando...';
+
+            try {
+                const response = await fetch('/salvar-contrato/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        numero_contrato: numeroContrato,
+                        valor_financiado: valorFinanciado,
+                        taxa_juros: taxaJuros,
+                        prazo: prazo,
+                        data_primeiro_vencimento: dataPrimeiroVencimento,
+                        amortizacoes_extras: amortizacoesExtras,
+                        parcelas_pagas: parcelasPagas
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    mostrarStatusContrato(data.message, 'success');
+                } else {
+                    alert('Erro ao salvar contrato: ' + data.error);
+                }
+            } catch (error) {
+                alert('Erro na comunicação: ' + error.message);
+            } finally {
+                salvarBtn.disabled = false;
+                salvarBtn.textContent = '💾 Salvar Contrato';
+            }
+        }
+
+        // Função para carregar contrato
+        async function carregarContrato() {
+            const numeroContrato = document.getElementById('numeroContrato').value.trim();
+            if (!numeroContrato) {
+                alert('Por favor, digite o número do contrato');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/carregar-contrato/${numeroContrato}/`);
+                const data = await response.json();
+
+                if (data.success) {
+                    const contrato = data.contrato;
+
+                    // Preencher formulário
+                    document.getElementById('valorFinanciado').value = contrato.valor_financiado;
+                    document.getElementById('taxaJuros').value = contrato.taxa_juros;
+                    document.getElementById('prazo').value = contrato.prazo;
+                    document.getElementById('dataPrimeiroVencimento').value = contrato.data_primeiro_vencimento;
+
+                    // Carregar amortizações e pagamentos
+                    amortizacoesExtras = contrato.amortizacoes_extras || {};
+                    parcelasPagas = contrato.parcelas_pagas || {};
+
+                    // Recalcular com os dados carregados
+                    calcularFinanciamento();
+
+                    mostrarStatusContrato(`Contrato ${contrato.numero_contrato} carregado com sucesso!`, 'success');
+                } else {
+                    alert('Contrato não encontrado: ' + data.error);
+                }
+            } catch (error) {
+                alert('Erro ao carregar contrato: ' + error.message);
+            }
+        }
+
+        // Função para listar contratos
+        async function listarContratos() {
+            try {
+                const response = await fetch('/listar-contratos/');
+                const data = await response.json();
+
+                if (data.success) {
+                    if (data.contratos.length === 0) {
+                        alert('Nenhum contrato salvo encontrado.');
+                        return;
+                    }
+
+                    let lista = 'Contratos Salvos:\n\n';
+                    data.contratos.forEach(contrato => {
+                        lista += `📄 ${contrato.numero_contrato} - R$ ${contrato.valor_financiado.toLocaleString('pt-BR')} (${contrato.prazo} meses)\n`;
+                        lista += `   Criado: ${new Date(contrato.criado_em).toLocaleDateString('pt-BR')}\n\n`;
+                    });
+
+                    const numeroSelecionado = prompt(`${lista}\nDigite o número do contrato para carregar:`);
+                    if (numeroSelecionado) {
+                        document.getElementById('numeroContrato').value = numeroSelecionado;
+                        carregarContrato();
+                    }
+                } else {
+                    alert('Erro ao listar contratos: ' + data.error);
+                }
+            } catch (error) {
+                alert('Erro na comunicação: ' + error.message);
+            }
+        }
+
+        // Função para mostrar status do contrato
+        function mostrarStatusContrato(mensagem, tipo) {
+            const statusDiv = document.getElementById('contratoStatus');
+            statusDiv.textContent = mensagem;
+            statusDiv.className = `text-sm ${tipo === 'success' ? 'text-green-600' : 'text-red-600'}`;
+            statusDiv.classList.remove('hidden');
+
+            // Esconder após 5 segundos
+            setTimeout(() => {
+                statusDiv.classList.add('hidden');
+            }, 5000);
+        }
+
+        // Event listeners
+        document.getElementById('calcularBtn').addEventListener('click', calcularFinanciamento);
+        document.getElementById('exportarBtn').addEventListener('click', exportarCSV);
+        document.getElementById('salvarContratoBtn').addEventListener('click', salvarContrato);
+        document.getElementById('carregarContratoBtn').addEventListener('click', carregarContrato);
+        document.getElementById('listarContratosBtn').addEventListener('click', listarContratos);
+
+        // Calcular automaticamente quando os valores principais mudarem
+        ['valorFinanciado', 'taxaJuros', 'prazo', 'dataPrimeiroVencimento'].forEach(id => {
+            document.getElementById(id).addEventListener('input', debounce(calcularFinanciamento, 500));
+        });
+
+        // Definir data padrão (30 dias a partir de hoje)
+        const hoje = new Date();
+        const dataPadrao = new Date(hoje.getTime() + (30 * 24 * 60 * 60 * 1000)); // 30 dias
+        const dataFormatada = dataPadrao.toISOString().split('T')[0];
+        document.getElementById('dataPrimeiroVencimento').value = dataFormatada;
+
+        // Calcular inicialmente
+        calcularFinanciamento();
+    </script>
+</body>
+</html>
